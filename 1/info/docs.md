@@ -554,3 +554,56 @@ Android cachea el ícono en el launcher; si ya habías corrido la app antes, des
 adb uninstall <applicationId>
 flutter run
 ```
+
+
+---
+
+## 13. Resumen Maestro Paso a Paso para Resolver Cualquier Caso (Los 6 Cambios Clave)
+
+Cuando te asignen un nuevo enunciado en Flutter partiendo de esta plantilla, sigue este orden exacto para que compile, cumpla la rúbrica y funcione a la primera:
+
+### Cambio 1: `pubspec.yaml` y Dependencias
+- Cambia `name:` en minúsculas `snake_case` (ej. `pet_shop`, `appgame`).
+- Mantén `http`, `get_it`, `sqflite`, `path`.
+- Agrega según lo que pida el enunciado: `flutter_bloc` (si exige BLoC) y/o `shared_preferences` (si pide guardar conteos o preferencias).
+- Declara `assets:` si usas imagen de branding.
+- Ejecuta `flutter pub get` (o `flutter pub get --offline` si hay error TLS con `pub.dev`).
+
+### Cambio 2: Configuración Android (`android/`)
+- **`android/settings.gradle.kts`:** `com.android.application` `9.1.0` y `org.jetbrains.kotlin.android` `2.4.0`.
+- **`android/app/build.gradle.kts`:**
+  - Actualiza `namespace` y `applicationId` (ej. `pe.edu.upc.pet_shop`).
+  - Configura `minSdk = 24`, `JavaVersion.VERSION_17` y `kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }`.
+- **`android/app/src/main/AndroidManifest.xml`:**
+  - Agrega `<uses-permission android:name="android.permission.INTERNET"/>`.
+  - Cambia `android:label="<NombreApp>"`.
+
+### Cambio 3: Ícono de Aplicación y Branding
+- Coloca tu ícono cuadrado (`1:1`) en las **5 carpetas** dentro de `android/app/src/main/res/`:
+  - `mipmap-mdpi/ic_launcher.png` (`48x48`)
+  - `mipmap-hdpi/ic_launcher.png` (`72x72`)
+  - `mipmap-xhdpi/ic_launcher.png` (`96x96`)
+  - `mipmap-xxhdpi/ic_launcher.png` (`144x144`)
+  - `mipmap-xxxhdpi/ic_launcher.png` (`192x192`)
+- Verifica `android:icon="@mipmap/ic_launcher"` en `AndroidManifest.xml` y borra `mipmap-anydpi-v26/` si existe para que no muestre el logo de Flutter.
+- Si ya habías corrido la app en el emulador, desinstálala (`adb uninstall <applicationId>`) antes de `flutter run` para limpiar la caché del launcher.
+
+### Cambio 4: API / Endpoints y DTOs (`infrastructure/remote/`)
+- Revisa primero el **Swagger / Postman / JSON** del nuevo enunciado para confirmar:
+  1. **URL base y ruta** (ej. `GET /api/products`, `POST /api/users/login`, `GET/POST /api/cart`, o `https://openlibrary.org/search.json?q=...`).
+  2. **Forma de la respuesta:** si es un objeto (`decoded['results']`, `decoded['docs']`) o un arreglo raíz (`decoded as List`).
+  3. **Autenticación:** si usa JWT (`Authorization: Bearer $token`), guarda el token en una clase de sesión (`AuthSession`) registrada como `LazySingleton` en `GetIt` y envíalo en los headers de los endpoints protegidos.
+  4. **Credenciales de prueba:** si el enunciado usa login con correo UPC + contraseña autogenerada y el backend de prueba devuelve `Invalid credentials`, verifica o registra el usuario en `/api/users/register` desde Swagger/PowerShell antes de entregar.
+
+### Cambio 5: Dominio, SQLite Local, Casos de Uso y `service_locator.dart`
+- **`domain/`:** Define las entidades limpias en inglés y las interfaces `*Repository`.
+- **`infrastructure/local/`:** Cambia el nombre de la BD (`petshop.db`, `bookverse.db`, etc.), crea las tablas en `AppDatabase`, actualiza `Entity` (`toMap`/`fromMap`) y `Dao` (`insert`, `delete`, `getAll`, y `update` si pide editar).
+- **`application/`:** Crea un `UseCase` por cada operación.
+- **`core/service_locator.dart`:** Registra sesiones, APIs, DAOs, repositorios y casos de uso como `LazySingleton`, y los ViewModels/BLoCs como `Factory`.
+
+### Cambio 6: Presentación (`presentation/`) y Regla de Limpieza
+- Construye las pantallas según el enunciado en Material Design 3 (`useMaterial3: true`):
+  - **Home:** `NavigationDrawer`, botones o `TabBar` (como las 3 pestañas `Products`, `Favorites`, `Cart` en `PetShop`).
+  - **Vistas y tarjetas:** Listados con `Card` personalizado (sin `ListTile` si lo prohíben), modales `AlertDialog` de confirmación + `SnackBar` cuando corresponda.
+  - **Estado:** `ChangeNotifier` + `ListenableBuilder`, o `flutter_bloc` (`BlocProvider` + `BlocBuilder`) si el enunciado exige BLoC.
+- **Limpieza final:** Sin comentarios ni rastros de agente (salvo que el enunciado pida comentar), verificar `flutter analyze` (0 issues) + `flutter test`, y ejecutar `flutter clean` antes de comprimir el `.zip`.
